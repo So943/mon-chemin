@@ -1,4 +1,4 @@
-/* Contenu de Mon élan : séances, routine du soir, étapes du Coran, sources. Aucune donnée personnelle ici. */
+/* Contenu de Mon chemin : séances, routine du soir, étapes du Coran, sources. Aucune donnée personnelle ici. */
 window.ELAN = {
   sport: {
     objectif: 3,

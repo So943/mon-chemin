@@ -1,8 +1,8 @@
-/* Mon élan : coquille hors ligne. L'audio n'est jamais mis en cache. */
-const CACHE = 'mon-elan-v12';
-const COQUILLE = ['./', 'index.html', 'app.js?v=12', 'data.js?v=12', 'coran-data.js?v=12', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
+/* Mon chemin : coquille hors ligne. L'audio n'est jamais mis en cache. */
+const CACHE = 'mon-chemin-v13';
+const COQUILLE = ['./', 'index.html', 'app.js?v=13', 'data.js?v=13', 'coran-data.js?v=13', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('mon-chemin-') || k.startsWith('mon-elan-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;

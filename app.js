@@ -1,4 +1,4 @@
-/* Mon élan : sport, soir, Coran. Tout reste sur le téléphone (localStorage). */
+/* Mon chemin : sport, soir, Coran. Tout reste sur le téléphone (localStorage). */
 (() => {
 'use strict';
 const CLE = 'mon-elan-v1', D = window.ELAN, Q = window.CORAN;
@@ -192,10 +192,10 @@ function icsRappel() {
   const loc = x => x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00';
   const utc = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const lien = location.origin + location.pathname.replace(/[^/]*$/, '');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mon elan//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    'UID:route-du-succes-' + Date.now() + '@mon-elan', 'DTSTAMP:' + utc, 'DTSTART:' + loc(d), 'DURATION:PT15M',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mon chemin//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:route-du-succes-' + Date.now() + '@mon-chemin', 'DTSTAMP:' + utc, 'DTSTART:' + loc(d), 'DURATION:PT15M',
     'RRULE:FREQ=WEEKLY;BYDAY=SU',
-    'SUMMARY:La route du succès', 'DESCRIPTION:C’est dimanche : ouvre Mon élan et envoie ta route du succès.\\n' + lien, 'URL:' + lien,
+    'SUMMARY:La route du succès', 'DESCRIPTION:C’est dimanche : ouvre Mon chemin et envoie ta route du succès.\\n' + lien, 'URL:' + lien,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:La route du succès', 'TRIGGER:PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
@@ -279,7 +279,7 @@ function plein() {
   p.classList.toggle('entre', p.dataset.ce !== ce); p.dataset.ce = ce;
 }
 function pAccueil() {
-  if (F.i === 0) return `<div class="corps"><div class="centre"><div class="sur">Mon élan</div><h2>Bouger, dormir, apprendre.</h2><p class="lead">Une chose à la fois, à ton rythme. Rien à rattraper : le programme t’attend là où tu t’es arrêtée.</p><div class="liste"><div class="ligne">${ico('sport')}<div class="g"><b>Sport</b><span>3 séances par semaine, les charges montent toutes seules.</span></div></div><div class="ligne">${ico('soir')}<div class="g"><b>Soir</b><span>45 minutes pour finir la journée et bien dormir.</span></div></div><div class="ligne">${ico('coran')}<div class="g"><b>Coran</b><span>13 sourates avec l’audio, la phonétique et le sens.</span></div></div></div></div></div><footer><button class="btn" data-a="acc">Commencer</button></footer>`;
+  if (F.i === 0) return `<div class="corps"><div class="centre"><div class="sur">Mon chemin</div><h2>Bouger, dormir, apprendre.</h2><p class="lead">Une chose à la fois, à ton rythme. Rien à rattraper : le programme t’attend là où tu t’es arrêtée.</p><div class="liste"><div class="ligne">${ico('sport')}<div class="g"><b>Sport</b><span>3 séances par semaine, les charges montent toutes seules.</span></div></div><div class="ligne">${ico('soir')}<div class="g"><b>Soir</b><span>45 minutes pour finir la journée et bien dormir.</span></div></div><div class="ligne">${ico('coran')}<div class="g"><b>Coran</b><span>13 sourates avec l’audio, la phonétique et le sens.</span></div></div></div></div></div><footer><button class="btn" data-a="acc">Commencer</button></footer>`;
   if (F.i === 1) return `<div class="corps"><div class="centre"><h2>Comment tu t’appelles ?</h2><p class="lead">Ça reste sur ton téléphone, comme tout le reste.</p><label class="champ"><span>Ton prénom (facultatif)</span><input data-i="prenom" autocomplete="given-name" maxlength="24" value="${esc(S.prenom)}"></label></div></div><footer><button class="btn" data-a="acc">Continuer</button></footer>`;
   if (F.i === 2) return `<div class="corps"><div class="centre"><h2>Tu veux dormir à quelle heure ?</h2><p class="lead">Ta routine du soir démarre 45 minutes avant.</p><label class="champ"><span>Heure du coucher</span><input data-i="coucher" type="time" value="${esc(S.coucher)}"></label></div></div><footer><button class="btn" data-a="acc">Continuer</button></footer>`;
   return `<div class="corps"><div class="centre"><div class="sur">Chaque dimanche</div><h2>Ta route du succès</h2><p class="lead">Tous les dimanches, tu envoies ta semaine à la personne qui t’accompagne : ce qui est fait, et là où ça coince. C’est le rendez-vous qui te fait tenir.</p><label class="champ"><span>Le dimanche, à quelle heure ?</span><input data-i="rappelHeure" type="time" value="${esc(S.rappel.heure)}"></label><p><button class="btn doux" data-a="rappelCal">Ajouter le rappel à mon calendrier</button></p><p class="lead" style="font-size:14px;margin:12px 0 0">Ton téléphone sonnera chaque dimanche à cette heure-là. Si rien ne s’ouvre, tu le retrouves dans les réglages.</p></div></div><footer><button class="btn" data-a="acc">C’est parti</button></footer>`;
