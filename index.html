@@ -118,6 +118,11 @@ body.en-repos .plein .corps{padding-bottom:104px}
 .repos b{font-size:22px;font-weight:700;min-width:58px;font-variant-numeric:tabular-nums}
 .repos .barre{flex:1;background:#ffffff24}.repos .barre i{background:var(--hero-accent);transition:width 1s linear}
 .repos button{font-weight:600;color:var(--hero-accent);min-height:44px;padding:0 6px}
+.repos.sonne{background:var(--hero-accent);color:#04140f;animation:sonne .7s cubic-bezier(.77,0,.175,1) infinite}
+.repos.sonne b{flex:1;min-width:0;font-size:20px}
+.repos.sonne button{background:#04140f;color:var(--hero-accent);border-radius:12px;padding:0 16px;min-height:48px;transition:transform 160ms var(--ease)}
+.repos.sonne button:active{transform:scale(.97)}
+@keyframes sonne{50%{transform:translateX(-50%) scale(1.035)}}
 .grand{font-size:64px;line-height:1;font-weight:700;letter-spacing:-.03em}
 .grand small{font-size:20px;font-weight:500;color:var(--muted);letter-spacing:0}
 /* coran */
@@ -295,8 +300,8 @@ details{border-radius:18px}
 <div class="repos" id="repos" hidden></div>
 <div class="voile" id="voile" hidden></div>
 <section class="feuille" id="feuille" hidden></section>
-<script src="coran-data.js?v=15"></script>
-<script src="data.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="coran-data.js?v=16"></script>
+<script src="data.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

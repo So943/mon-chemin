@@ -355,7 +355,40 @@ function pApprendre() {
 let C = null, AC = null;
 const mmss = s => Math.floor(s / 60) + ':' + pad(s % 60);
 const chronoMs = () => !C ? 0 : C.on ? Math.max(0, C.fin - Date.now()) : C.reste;
-function son() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+// Sur iPhone, le son d’une page web se tait en mode silencieux, sauf si la page se déclare « playback » (iOS 16.4 et plus).
+function son() {
+  try { if (navigator.audioSession) navigator.audioSession.type = S.silence === false ? 'auto' : 'playback'; } catch (e) {}
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {}
+}
+// L’alarme : quatre bips par seconde, en boucle, jusqu’à ce qu’on l’arrête (ou n secondes).
+let AL = null;
+function alarme(n, fin) {
+  alarmeStop(); son(); AL = {};
+  try {
+    if (AC) {
+      const t0 = AC.currentTime + .05, o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square'; o.frequency.value = 2093; g.gain.setValueAtTime(0, t0);
+      for (let c = 0; c < n; c++) for (let k = 0; k < 4; k++) { const t = t0 + c + k * .14; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .006); g.gain.setValueAtTime(.5, t + .08); g.gain.linearRampToValueAtTime(0, t + .09); }
+      o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + n); AL.o = o; AL.g = g;
+    }
+  } catch (e) {}
+  if (navigator.vibrate) { const v = () => navigator.vibrate([180, 90, 180, 90, 180]); v(); AL.vib = setInterval(v, 1000); }
+  AL.to = setTimeout(() => { alarmeStop(); if (fin) fin(); }, n * 1000);
+}
+function alarmeStop() {
+  if (!AL) return; const a = AL; AL = null; clearTimeout(a.to); clearInterval(a.vib);
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  try { if (a.o) { const t = AC.currentTime; a.g.gain.cancelScheduledValues(t); a.g.gain.setValueAtTime(0, t); a.o.stop(t + .03); } } catch (e) {}
+}
+// L’écran reste allumé pendant le repos : sinon le téléphone se verrouille et rien ne sonne.
+let VEILLE = null;
+function veille(on) {
+  try {
+    if (!on) { if (VEILLE) { const v = VEILLE; VEILLE = null; v.release().catch(() => {}); } return; }
+    if (VEILLE || !navigator.wakeLock || document.hidden) return;
+    navigator.wakeLock.request('screen').then(v => { if (!R || VEILLE) { v.release().catch(() => {}); return; } VEILLE = v; v.addEventListener('release', () => { if (VEILLE === v) VEILLE = null; }); }).catch(() => {});
+  } catch (e) {}
+}
 function bip() { try { if (!AC) return; const t = AC.currentTime; [[0, 660], [.32, 880]].forEach(([d, f]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.22, t + d + .03); g.gain.exponentialRampToValueAtTime(.0001, t + d + .6); o.connect(g); g.connect(AC.destination); o.start(t + d); o.stop(t + d + .65); }); } catch (e) {} }
 function chronoStop() { if (C) clearInterval(C.iv); C = null; }
 function chronoGo() { const et = S.soir[soirCle()]; if (!et) return; if (!C || C.i !== et.i || C.fini) { chronoStop(); C = { i: et.i, reste: rout()[et.i].min * 60000, on: false, fini: false, iv: 0 }; } C.fin = Date.now() + C.reste; C.on = true; clearInterval(C.iv); C.iv = setInterval(tic, 250); son(); }
@@ -375,11 +408,15 @@ function tic() {
 }
 
 let R = null;
-function lancerRepos(s) { arreterRepos(); son(); R = { fin: Date.now() + s * 1000, total: s, iv: setInterval(majRepos, 250) }; majRepos(true); }
-function arreterRepos() { if (R) clearInterval(R.iv); R = null; $('#repos').hidden = true; document.body.classList.remove('en-repos'); }
+function lancerRepos(s) { arreterRepos(); son(); R = { fin: Date.now() + s * 1000, total: s, iv: setInterval(majRepos, 250) }; veille(true); majRepos(true); }
+function arreterRepos() { alarmeStop(); veille(false); if (R) clearInterval(R.iv); R = null; const el = $('#repos'); el.hidden = true; el.classList.remove('sonne'); document.body.classList.remove('en-repos'); }
 function majRepos(neuf) {
   if (!R) return; const reste = Math.max(0, Math.ceil((R.fin - Date.now()) / 1000)), el = $('#repos');
-  if (reste <= 0) { arreterRepos(); bip(); if (navigator.vibrate) navigator.vibrate(200); toast('Repos fini, c’est reparti.'); return; }
+  if (reste <= 0) {
+    if (Date.now() - R.fin > 5000) { arreterRepos(); toast('Repos fini, c’est reparti.'); return; } // l’appli était fermée à la fin du repos : on ne sonne pas en retard
+    clearInterval(R.iv); R.iv = 0; R.sonne = true; el.hidden = false; el.classList.add('sonne'); document.body.classList.add('en-repos');
+    el.innerHTML = `<b>Repos fini</b><button data-a="passer">C’est reparti</button>`; alarme(30, arreterRepos); return;
+  }
   if (neuf || el.hidden) { el.hidden = false; document.body.classList.add('en-repos'); el.innerHTML = `<b></b><div class="barre"><i style="width:100%"></i></div><button data-a="passer">Passer</button>`; }
   el.querySelector('b').textContent = Math.floor(reste / 60) + ':' + pad(reste % 60); el.querySelector('i').style.width = Math.round(reste / R.total * 100) + '%';
 }
@@ -394,6 +431,7 @@ function feuilleSeances() {
 function reglages() {
   const src = D.sources.map(g => `<p style="padding-bottom:4px"><b style="color:var(--ink)">${esc(g[0])}</b></p><ul>${g[1].map(x => `<li>${esc(x[0])} <a href="${x[2]}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`).join('')}</ul>`).join('');
   return `<h2>Réglages</h2><label class="champ"><span>Ton prénom</span><input data-i="prenom" maxlength="24" value="${esc(S.prenom)}"></label><label class="champ"><span>Heure du coucher</span><input data-i="coucher" type="time" value="${esc(S.coucher)}"></label><div class="champ"><span>Voix du Coran</span>${choix('recitant', [['husary', 'Al-Husary, lent'], ['dosari', 'Al-Dosari']], S.recitant)}</div>`
+    + `<div class="champ"><span>Alarme de fin de repos</span>${choix('silence', [['1', 'Sonne toujours'], ['0', 'Suit le silencieux']], S.silence === false ? '0' : '1')}</div><p class="aide" style="margin:-4px 0 12px">« Sonne toujours » passe même si ton téléphone est en silencieux, mais peut couper la musique d’une autre appli. Le volume se règle avec les boutons du téléphone. L’écran reste allumé pendant le repos.</p><p style="margin-bottom:14px"><button class="btn doux petit" data-a="testAlarme">Tester l’alarme</button></p>`
     + `<label class="champ"><span>Bilan du dimanche, à quelle heure</span><input data-i="rappelHeure" type="time" value="${esc(S.rappel.heure)}"></label><p class="aide" style="margin:-4px 0 12px">Chaque dimanche, tu envoies ta route du succès à la personne qui t’accompagne. L’appli l’affiche en haut de l’écran tant qu’elle n’est pas partie. Pour que ton téléphone sonne aussi, ajoute le rappel à ton calendrier.</p><p><button class="btn doux petit" data-a="rappelCal">Ajouter le rappel à mon calendrier</button></p><details><summary>Si le calendrier ne s’ouvre pas</summary><p>Dans l’appli Calendrier, crée un événement « La route du succès » le dimanche à ${esc(S.rappel.heure)}, répétition « Chaque semaine », alerte « Au moment de l’événement ».</p></details>`
     + `<details><summary>Installer sur l’écran d’accueil</summary><p>Sur iPhone, dans Safari : bouton Partager, puis « Sur l’écran d’accueil ». Sur Android, dans Chrome : menu, puis « Ajouter à l’écran d’accueil ». L’appli s’ouvre ensuite comme les autres et garde ta progression.</p></details>`
     + `<details><summary>D’où ça vient</summary>${src}</details>`
@@ -475,7 +513,8 @@ const A = {
   serie(el) { const c = S.sport.cours, x = c.ex[c.i], i = +el.dataset.s, e = prescr(c.t, c.n, c.mini)[c.i]; x.ok[i] = !x.ok[i]; sauver(); plein(); const reste = x.ok.some(o => !o) || c.i < c.ex.length - 1; if (x.ok[i] && reste) lancerRepos(e.repos || D.sport.repos); else arreterRepos(); },
   exo(el) { const c = S.sport.cours, d = +el.dataset.d; arreterRepos(); if (d > 0 && c.i === c.ex.length - 1) { if (!c.ex.some(x => x.ok.some(Boolean))) { toast('Valide au moins une série avant de terminer.'); return; } F = { k: 'fin', cardio: null, feel: null, genou: null }; plein(); return; } c.i = Math.max(0, Math.min(c.ex.length - 1, c.i + d)); sauver(); plein(); },
   retourSeance() { F = { k: 'seance' }; plein(); },
-  choix(el) { const n = el.dataset.n, v = el.dataset.v; if (n === 'recitant') { S.recitant = v; sauver(); const f = $('#feuille'), y = f.scrollTop; feuille(reglages()); f.scrollTop = y; return; } F[n] = n === 'genou' ? +v : v; plein(); },
+  testAlarme() { if (AL) { alarmeStop(); return; } alarme(4); toast('Elle sonne 4 secondes. Rien ? Monte le volume.'); },
+  choix(el) { const n = el.dataset.n, v = el.dataset.v; if (n === 'silence') { S.silence = v === '1'; sauver(); alarmeStop(); const f = $('#feuille'), y = f.scrollTop; feuille(reglages()); f.scrollTop = y; return; } if (n === 'recitant') { S.recitant = v; sauver(); const f = $('#feuille'), y = f.scrollTop; feuille(reglages()); f.scrollTop = y; return; } F[n] = n === 'genou' ? +v : v; plein(); },
   enregistrer,
   passer() { arreterRepos(); },
   soir() { const k = soirCle(); if (!S.soir[k]) S.soir[k] = { i: 0, fini: false }; S.soir[k].i = Math.min(S.soir[k].i, rout().length - 1); sauver(); F = { k: 'soir' }; plein(); },
@@ -516,7 +555,7 @@ document.addEventListener('input', ev => {
   if (i === 'charge') { const v = parseFloat(String(ev.target.value).replace(',', '.')); if (isFinite(v) && v >= 0) S.sport.cours.ex[S.sport.cours.i].c = v; }
   sauver();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !F && $('#feuille').hidden) rendre(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R) veille(true); if (!document.hidden && !F && $('#feuille').hidden) rendre(); });
 
 /* ---------- départ ---------- */
 if (bilanDu()) S.onglet = 'jour';
