@@ -3,6 +3,7 @@ window.ELAN = {
   sport: {
     objectif: 3,
     repos: 90,
+    photos: { abd: 2, abdos: 2, add: 2, epaules: 2, gainage: 1, hip: 2, legcurl: 2, legext: 2, negative: 2, pecs: 2, pompes: 2, pont: 2, presse: 2, reverse: 2, rowing: 2, superman: 2, suspension: 1, tenue: 1, tirage: 2, traction: 2, triceps: 2 }, // img/<id>-1.jpg (départ), -2.jpg (arrivée)
     blocs: [
       { nom: 'Fondation', txt: 'Tu trouves tes charges et tu soignes le geste. Chaque série finit avec 2 répétitions encore possibles.' },
       { nom: 'Construction', txt: 'Une série de plus sur les deux premiers exercices. Le volume monte, le geste reste propre.' },
@@ -80,7 +81,8 @@ window.ELAN = {
     ['Sport', [
       ['Deux séances par semaine pour un même muscle font plus progresser qu’une seule, à volume égal.', 'Schoenfeld, Ogborn, Krieger, Sports Medicine, 2016', 'https://pubmed.ncbi.nlm.nih.gov/27102172/'],
       ['Monter la charge ou monter les répétitions : les deux font progresser.', 'Plotkin et al., PeerJ, 2022', 'https://pubmed.ncbi.nlm.nih.gov/36199287/'],
-      ['Aller jusqu’à l’échec n’apporte pas d’avantage net par rapport à s’arrêter un peu avant.', 'Refalo et al., Sports Medicine, 2023', 'https://pubmed.ncbi.nlm.nih.gov/36334240/']
+      ['Aller jusqu’à l’échec n’apporte pas d’avantage net par rapport à s’arrêter un peu avant.', 'Refalo et al., Sports Medicine, 2023', 'https://pubmed.ncbi.nlm.nih.gov/36334240/'],
+      ['Photos des exercices, libres de droits.', 'free-exercise-db, domaine public', 'https://github.com/yuhonas/free-exercise-db']
     ]],
     ['Sommeil', [
       ['Douche ou bain chaud avant le coucher : on s’endort plus vite.', 'Haghayegh et al., Sleep Medicine Reviews, 2019', 'https://pubmed.ncbi.nlm.nih.gov/31102877/'],

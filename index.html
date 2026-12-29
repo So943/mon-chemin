@@ -40,6 +40,11 @@ h1,h2,h3,p{margin:0}
 .hero .btn{margin-top:18px;background:var(--hero-accent);color:#04140f}
 .hero .autre{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;color:var(--hero-ink);font-size:15px;font-weight:600;opacity:.82;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
 .hero .autre:active{transform:scale(.97)}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 14px}
+.photos.seule{grid-template-columns:1fr}
+.photos figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:var(--soft)}
+.photos img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.photos figcaption{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:999px;background:rgba(10,20,16,.62);color:#fff;font-size:11px;font-weight:600}
 .conseil{font-style:normal;font-size:12px;font-weight:600;color:var(--accent);background:var(--soft);padding:3px 9px;border-radius:999px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:16px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:17px;padding:0 18px;transition:transform .12s ease,opacity .12s ease}
 .btn:active{transform:scale(.98)}
@@ -290,8 +295,8 @@ details{border-radius:18px}
 <div class="repos" id="repos" hidden></div>
 <div class="voile" id="voile" hidden></div>
 <section class="feuille" id="feuille" hidden></section>
-<script src="coran-data.js?v=14"></script>
-<script src="data.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="coran-data.js?v=15"></script>
+<script src="data.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
