@@ -207,12 +207,26 @@ function rappelCal() {
   toast('Ouvre le fichier et ajoute-le à ton calendrier.');
 }
 
+/* ---------- mots du jour (accueil) ---------- */
+let MI = 0;
+function jourN() { const n = Math.round((new Date(auj() + 'T12:00:00') - new Date((S.debut || auj()) + 'T12:00:00')) / 864e5); return n > 0 ? n : 0; }
+function mots() {
+  const M = D.paroles, n = jourN(), du = a => a[n % a.length], f = du(M.foi);
+  const mot = (nom, t, haut, bas) => `<article class="mot${bas ? '' : ' seul'}${t.length > 120 || (haut && t.length > 80) ? ' long' : t.length < 56 && !haut ? ' court' : ''}" data-a="mot"><span class="sur">${nom}</span>${haut}<p class="mt">${esc(t)}</p>${bas}</article>`;
+  return `<div class="mots" role="group" aria-label="Les mots du jour">`
+    + mot('Motivation', du(M.motivation), '', '')
+    + mot('Foi', f.t, f.ar ? `<p class="ar" lang="ar">${esc(f.ar)}</p>` : '', `<a class="mr" href="${f.u}" target="_blank" rel="noopener">${esc(f.r)}</a>`)
+    + mot('Mentalité', du(M.mental), '', '')
+    + `</div><div class="points" aria-hidden="true">${[0, 1, 2].map(i => `<i${i === MI ? ' class="on"' : ''}></i>`).join('')}</div>`;
+}
+
 function vueJour() {
   const h = new Date().getHours(), soir = h >= 18 || h < 4, e = etapeCour();
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const k = maintenant(), reveil = h >= 4 && h < 11;
   return entete((soir ? 'Bonsoir' : 'Bonjour') + (S.prenom ? ', ' + esc(S.prenom) : ''), date.charAt(0).toUpperCase() + date.slice(1), true)
     + carteBilan()
+    + mots()
     + hero(k)
     + `<div class="trio"><button data-a="onglet" data-o="sport"><b>${semSport()}<small>/${D.sport.objectif}</small></b><span>séances cette semaine</span></button><button data-a="onglet" data-o="soir"><b>${semSoir()}<small>/${D.soir.objectif}</small></b><span>soirs cette semaine</span></button><button data-a="onglet" data-o="coran"><b>${sus(e)}<small>/${versetsDe(e).length}</small></b><span>versets de l’étape</span></button></div>`
     + (reveil ? `<details><summary>La parole du réveil</summary><p><b style="color:var(--ink)">${esc(D.soir.reveil.ph)}</b><br>${esc(D.soir.reveil.fr)} (Bukhari 6312)</p></details>` : '')
@@ -265,6 +279,7 @@ const NOMS = { jour: 'Aujourd’hui', sport: 'Sport', soir: 'Soir', coran: 'Cora
 function rendre() {
   if (!VUES[S.onglet]) S.onglet = 'jour';
   $('#vue').innerHTML = VUES[S.onglet]();
+  const m = $('.mots'); if (m && MI) m.scrollLeft = MI * (m.firstElementChild.offsetWidth + 12);
   $('#nav').innerHTML = Object.keys(VUES).map(o => `<button data-a="onglet" data-o="${o}" ${o === S.onglet ? 'aria-current="page"' : ''}>${ico(o)}<span>${NOMS[o]}</span></button>`).join('');
 }
 
@@ -545,6 +560,12 @@ const A = {
   restaurer() { const t = window.prompt('Colle ici ta copie :'); if (!t) return; try { const s = JSON.parse(t); if (!s || s.v !== 1) throw 0; S = Object.assign(vide(), s); sauver(); feuille(null); toast('Progression restaurée.'); } catch (e) { toast('Cette copie n’est pas lisible.'); } },
   effacer() { if (window.confirm('Tout effacer ? Ta progression sera perdue.')) { localStorage.removeItem(CLE); S = vide(); feuille(null); F = { k: 'accueil', i: 0 }; plein(); } }
 };
+A.mot = el => { const m = el.parentElement, i = [...m.children].indexOf(el); m.scrollTo({ left: i * (el.offsetWidth + 12), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+document.addEventListener('scroll', ev => {
+  const m = ev.target; if (!m.classList || !m.classList.contains('mots')) return;
+  const i = Math.max(0, Math.min(2, Math.round(m.scrollLeft / (m.firstElementChild.offsetWidth + 12)))); if (i === MI) return;
+  MI = i; const p = m.nextElementSibling; if (p) [...p.children].forEach((x, j) => x.classList.toggle('on', j === i));
+}, { capture: true, passive: true });
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-a]'); if (el && !el.disabled && A[el.dataset.a]) A[el.dataset.a](el); else if (ev.target.id === 'voile') feuille(null); });
 document.addEventListener('input', ev => {
   const i = ev.target.dataset.i; if (!i) return;
