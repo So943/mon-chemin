@@ -44,7 +44,8 @@ const hm = min => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
 const ORDRE = ['A', 'B', 'C'];
 const base = () => S.sport.log.filter(l => l.t !== 'D');
 const numero = () => base().length + 1;
-const typeSuivant = () => ORDRE[base().length % 3];
+const prochain = fil => ORDRE.reduce((m, t) => fil.lastIndexOf(t) < fil.lastIndexOf(m) ? t : m, ORDRE[0]);
+const typeSuivant = () => prochain(base().map(l => l.t));
 const bloc = n => Math.max(1, Math.min(3, Math.ceil(n / 12)));
 const dursDeSuite = () => { let k = 0; for (const l of base().slice().reverse()) { if (l.feel === 'dur') k++; else break; } return k; };
 const semSport = () => { const l = cle(lundi()); return S.sport.log.filter(x => x.d >= l).length; };
@@ -62,8 +63,8 @@ function semaineSport() {
     if (sel.length < k) for (let n = deb; n < libres.length; n++) essai(n + 1, [...sel, libres[n]]);
   };
   essai(0, []);
-  let r = base().length;
-  mieux.forEach(i => { if (c && i === ia) { jours[i].p = c.t; if (c.t !== 'D') r++; } else { jours[i].p = ORDRE[r % 3]; r++; } });
+  const fil = base().map(l => l.t);
+  mieux.forEach(i => { if (c && i === ia) { jours[i].p = c.t; if (c.t !== 'D') fil.push(c.t); } else { jours[i].p = prochain(fil); fil.push(jours[i].p); } });
   return { jours, faites, ia, prevues: mieux.map(i => jours[i]), manque: besoin - mieux.length };
 }
 const dernier = (t, id) => { for (const l of S.sport.log.slice().reverse()) if (l.t === t && l.ex && l.ex[id]) return l.ex[id]; return null; };
@@ -153,7 +154,7 @@ function hero(k) {
     const c = S.sport.cours;
     if (c) return `<section class="hero"><div class="sur">Séance en pause</div><h2>${esc(D.sport.seances[c.t].nom)}</h2><p>Exercice ${c.i + 1} sur ${c.ex.length}. Tu reprends où tu t’es arrêtée.</p><button class="btn" data-a="reprendre">Reprendre</button></section>`;
     const n = numero(), t = typeSuivant(), s = D.sport.seances[t], b = bloc(n), dansBloc = (n - 1) % 12;
-    return `<section class="hero"><div class="sur">Séance ${n}</div><h2>${esc(s.nom)}</h2><p>${prescr(t, n).length} exercices, ${s.duree} minutes. Bloc ${b} : ${esc(D.sport.blocs[b - 1].nom)}.</p><div class="barre"><i style="width:${Math.round(dansBloc / 12 * 100)}%"></i></div><button class="btn" data-a="seance" data-t="${t}">Commencer</button></section>`;
+    return `<section class="hero"><div class="sur">Séance ${n}</div><h2>${esc(s.nom)}</h2><p>${prescr(t, n).length} exercices, ${s.duree} minutes. Bloc ${b} : ${esc(D.sport.blocs[b - 1].nom)}.</p><div class="barre"><i style="width:${Math.round(dansBloc / 12 * 100)}%"></i></div><button class="btn" data-a="seance" data-t="${t}">Commencer</button><button class="autre" data-a="choixSeance">Choisir une autre séance</button></section>`;
   }
   if (k === 'soir') {
     if (soirFini()) return `<section class="hero"><div class="sur">Ce soir</div><h2>C’est fait. Dors bien.</h2><p>${semSoir()} soir${semSoir() > 1 ? 's' : ''} sur ${D.soir.objectif} cette semaine.</p></section>`;
@@ -368,17 +369,22 @@ function tic() {
 }
 
 let R = null;
-function lancerRepos(s) { arreterRepos(); R = { fin: Date.now() + s * 1000, total: s, iv: setInterval(majRepos, 250) }; majRepos(true); }
+function lancerRepos(s) { arreterRepos(); son(); R = { fin: Date.now() + s * 1000, total: s, iv: setInterval(majRepos, 250) }; majRepos(true); }
 function arreterRepos() { if (R) clearInterval(R.iv); R = null; $('#repos').hidden = true; document.body.classList.remove('en-repos'); }
 function majRepos(neuf) {
   if (!R) return; const reste = Math.max(0, Math.ceil((R.fin - Date.now()) / 1000)), el = $('#repos');
-  if (reste <= 0) { arreterRepos(); if (navigator.vibrate) navigator.vibrate(200); toast('Repos fini, c’est reparti.'); return; }
+  if (reste <= 0) { arreterRepos(); bip(); if (navigator.vibrate) navigator.vibrate(200); toast('Repos fini, c’est reparti.'); return; }
   if (neuf || el.hidden) { el.hidden = false; document.body.classList.add('en-repos'); el.innerHTML = `<b></b><div class="barre"><i style="width:100%"></i></div><button data-a="passer">Passer</button>`; }
   el.querySelector('b').textContent = Math.floor(reste / 60) + ':' + pad(reste % 60); el.querySelector('i').style.width = Math.round(reste / R.total * 100) + '%';
 }
 
 /* ---------- feuille, toast, partage ---------- */
 function feuille(html) { const f = $('#feuille'); if (!html) { f.hidden = true; $('#voile').hidden = true; f.innerHTML = ''; rendre(); return; } f.innerHTML = html; f.hidden = false; $('#voile').hidden = false; f.scrollTop = 0; }
+function feuilleSeances() {
+  const t = typeSuivant(), l = cle(lundi()), sem = new Set(S.sport.log.filter(x => x.d >= l).map(x => x.t));
+  const ligne = k => { const s = D.sport.seances[k], n = k === 'D' ? 0 : numero(); return `<button class="ligne" data-a="prendre" data-t="${k}"><div class="g"><b>${esc(s.nom)}</b><span>${prescr(k, n).length} exercices, ${s.duree} min${s.maison ? ', sans matériel' : ''}</span></div><div class="d">${k === t ? '<em class="conseil">Conseillée</em>' : sem.has(k) ? 'Faite cette semaine' : ''}${ico('ch')}</div></button>`; };
+  return `<h2>Quelle séance ?</h2><p class="aide" style="margin:-6px 0 14px">L’appli te conseille la suite logique, mais c’est toi qui choisis. Chaque séance garde ses charges.</p><div class="liste"><button class="ligne" data-a="hasard"><div class="g"><b>Au hasard</b><span>L’appli tire une séance de salle pour toi.</span></div><div class="d">${ico('ch')}</div></button></div><div class="liste">${['A', 'B', 'C', 'D'].map(ligne).join('')}</div>`;
+}
 function reglages() {
   const src = D.sources.map(g => `<p style="padding-bottom:4px"><b style="color:var(--ink)">${esc(g[0])}</b></p><ul>${g[1].map(x => `<li>${esc(x[0])} <a href="${x[2]}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`).join('')}</ul>`).join('');
   return `<h2>Réglages</h2><label class="champ"><span>Ton prénom</span><input data-i="prenom" maxlength="24" value="${esc(S.prenom)}"></label><label class="champ"><span>Heure du coucher</span><input data-i="coucher" type="time" value="${esc(S.coucher)}"></label><div class="champ"><span>Voix du Coran</span>${choix('recitant', [['husary', 'Al-Husary, lent'], ['dosari', 'Al-Dosari']], S.recitant)}</div>`
@@ -452,6 +458,9 @@ const A = {
   acc() { if (F.i < 3) { F.i++; plein(); return; } S.accueil = true; sauver(); F = null; plein(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
   fermer() { const r = F && F.r; arreterAudio(); if (r === 'soir') { F = { k: 'soir' }; plein(); return; } F = null; plein(); },
   seance(el) { demarrer(el.dataset.t, el.dataset.m === '1'); },
+  choixSeance() { feuille(feuilleSeances()); },
+  prendre(el) { feuille(null); demarrer(el.dataset.t); },
+  hasard() { const der = base().slice(-1)[0], pool = ORDRE.filter(k => !der || k !== der.t), t = pool[Math.floor(Math.random() * pool.length)]; feuille(null); demarrer(t); toast('Au hasard : ' + D.sport.seances[t].nom + '.'); },
   reprendre() { F = { k: 'seance' }; plein(); },
   annuler() { if (window.confirm('Annuler la séance en cours ? Rien ne sera enregistré.')) { S.sport.cours = null; sauver(); arreterRepos(); rendre(); } },
   tractionOk(el) { if (el.dataset.v === '1') { S.sport.traction = auj(); toast('Première traction. Bravo.'); } else delete S.sport.traction; sauver(); rendre(); },

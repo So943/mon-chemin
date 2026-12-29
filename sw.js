@@ -1,6 +1,6 @@
 /* Mon chemin : coquille hors ligne. L'audio n'est jamais mis en cache. */
-const CACHE = 'mon-chemin-v13';
-const COQUILLE = ['./', 'index.html', 'app.js?v=13', 'data.js?v=13', 'coran-data.js?v=13', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
+const CACHE = 'mon-chemin-v14';
+const COQUILLE = ['./', 'index.html', 'app.js?v=14', 'data.js?v=14', 'coran-data.js?v=14', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('mon-chemin-') || k.startsWith('mon-elan-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
